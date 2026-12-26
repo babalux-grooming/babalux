@@ -112,7 +112,29 @@ footer{border-top:1px solid rgba(214,183,116,.14);padding:30px 0;background:#0B1
 .buy-button:disabled{opacity:.45;cursor:not-allowed}
 
 .variant-image-badge{position:absolute;left:18px;top:18px;z-index:3;max-width:calc(100% - 36px);padding:7px 11px;background:rgba(17,24,39,.94);border:1px solid #d6b774;color:#d6b774;font-size:11px;font-weight:700;letter-spacing:1px;text-transform:uppercase;pointer-events:none}
-.footer-contact{display:flex;flex-direction:column;gap:2px;color:#bdb6aa;font-size:12px;text-align:center}.footer-contact span{color:#8f8a82;text-transform:uppercase;letter-spacing:1.5px;font-size:10px}.footer-contact a{color:#d6b774}.footer-contact a:hover{text-decoration:underline}@media(max-width:700px){.footer-contact{order:2}}\n</style>
+.footer-contact{display:flex;flex-direction:column;gap:2px;color:#bdb6aa;font-size:12px;text-align:center}.footer-contact span{color:#8f8a82;text-transform:uppercase;letter-spacing:1.5px;font-size:10px}.footer-contact a{color:#d6b774}.footer-contact a:hover{text-decoration:underline}@media(max-width:700px){.footer-contact{order:2}}\n
+/* Universal product-image lightbox */
+.gallery-slide img{cursor:zoom-in}
+.image-lightbox{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:76px 80px 54px;background:rgba(5,9,17,.96);backdrop-filter:blur(8px)}
+.image-lightbox.is-open{display:flex}
+.image-lightbox-image-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.image-lightbox-image{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;transform:scale(1);transition:transform .18s ease;user-select:none;-webkit-user-drag:none}
+.image-lightbox-toolbar{position:absolute;top:20px;right:22px;display:flex;align-items:center;gap:9px;z-index:2}
+.image-lightbox button{width:42px;height:42px;border:1px solid rgba(214,183,116,.45);border-radius:50%;background:#111827;color:#d6b774;font-size:21px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.image-lightbox button:hover{background:#d6b774;color:#111}
+.image-lightbox-close{font-size:27px!important}
+.image-lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);font-size:30px!important}
+.image-lightbox-prev{left:20px}.image-lightbox-next{right:20px}
+.image-lightbox-caption{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#c8c1b5;font-size:12px;letter-spacing:1px;white-space:nowrap}
+.image-lightbox-zoom-level{min-width:48px;text-align:center;color:#f4f0e8;font-size:12px}
+body.lightbox-open{overflow:hidden}
+@media(max-width:600px){
+ .image-lightbox{padding:72px 48px 60px}
+ .image-lightbox-toolbar{top:12px;right:12px;gap:6px}
+ .image-lightbox button{width:38px;height:38px}
+ .image-lightbox-prev{left:7px}.image-lightbox-next{right:7px}
+}
+</style>
 </head>
 <body>
 <header>
@@ -141,6 +163,21 @@ footer{border-top:1px solid rgba(214,183,116,.14);padding:30px 0;background:#0B1
     <div class="copyright">© 2026 BABALUX. All rights reserved.</div>
   </div>
 </footer>
+
+
+<div class="image-lightbox" id="product-image-lightbox" role="dialog" aria-modal="true" aria-label="Expanded product images" aria-hidden="true">
+  <div class="image-lightbox-toolbar">
+    <button type="button" id="lightbox-zoom-out" aria-label="Zoom out">−</button>
+    <span class="image-lightbox-zoom-level" id="lightbox-zoom-level">100%</span>
+    <button type="button" id="lightbox-zoom-in" aria-label="Zoom in">+</button>
+    <button type="button" id="lightbox-zoom-reset" aria-label="Reset zoom">↺</button>
+    <button type="button" class="image-lightbox-close" id="lightbox-close" aria-label="Close expanded image">×</button>
+  </div>
+  <button type="button" class="image-lightbox-nav image-lightbox-prev" id="lightbox-prev" aria-label="Previous image">‹</button>
+  <div class="image-lightbox-image-wrap"><img class="image-lightbox-image" id="lightbox-image" alt=""></div>
+  <button type="button" class="image-lightbox-nav image-lightbox-next" id="lightbox-next" aria-label="Next image">›</button>
+  <div class="image-lightbox-caption" id="lightbox-caption"></div>
+</div>
 
 <script src="cart.js?v=20261015variants"></script>
 <script src="products-data.js?v=20261126bunmakerbeige"></script>
@@ -277,6 +314,89 @@ const params = new URLSearchParams(window.location.search);
 const id = params.get("id");
 const product = products.find(p => p[0] === id);
 const detail = document.getElementById("product-detail");
+
+const imageLightbox = document.getElementById("product-image-lightbox");
+const lightboxImage = document.getElementById("lightbox-image");
+const lightboxCaption = document.getElementById("lightbox-caption");
+const lightboxZoomLevel = document.getElementById("lightbox-zoom-level");
+let lightboxImages = [];
+let lightboxIndex = 0;
+let lightboxZoom = 1;
+let lastLightboxTrigger = null;
+
+function renderLightboxImage() {
+  const item = lightboxImages[lightboxIndex];
+  if (!item) return;
+  lightboxImage.src = item.src;
+  lightboxImage.alt = item.alt || "BABALUX product image";
+  lightboxImage.style.transform = "scale(" + lightboxZoom + ")";
+  lightboxZoomLevel.textContent = Math.round(lightboxZoom * 100) + "%";
+  lightboxCaption.textContent = lightboxImages.length > 1
+    ? (lightboxIndex + 1) + " / " + lightboxImages.length
+    : "Product image";
+  document.getElementById("lightbox-prev").hidden = lightboxImages.length < 2;
+  document.getElementById("lightbox-next").hidden = lightboxImages.length < 2;
+}
+
+function setLightboxZoom(nextZoom) {
+  lightboxZoom = Math.max(1, Math.min(4, nextZoom));
+  renderLightboxImage();
+}
+
+function openProductLightbox(clickedImage) {
+  const gallery = clickedImage.closest(".gallery");
+  const images = gallery ? [...gallery.querySelectorAll(".gallery-slide img")] : [clickedImage];
+  lightboxImages = images.map(img => ({src:img.currentSrc || img.src, alt:img.alt}));
+  lightboxIndex = Math.max(0, images.indexOf(clickedImage));
+  lastLightboxTrigger = clickedImage;
+  setLightboxZoom(1);
+  imageLightbox.classList.add("is-open");
+  imageLightbox.setAttribute("aria-hidden", "false");
+  document.body.classList.add("lightbox-open");
+  document.getElementById("lightbox-close").focus();
+}
+
+function closeProductLightbox() {
+  imageLightbox.classList.remove("is-open");
+  imageLightbox.setAttribute("aria-hidden", "true");
+  document.body.classList.remove("lightbox-open");
+  if (lastLightboxTrigger && document.contains(lastLightboxTrigger)) lastLightboxTrigger.focus();
+}
+
+function moveLightbox(nextIndex) {
+  if (!lightboxImages.length) return;
+  lightboxIndex = (nextIndex + lightboxImages.length) % lightboxImages.length;
+  setLightboxZoom(1);
+}
+
+detail.addEventListener("click", event => {
+  const image = event.target.closest(".gallery-slide img");
+  if (image) openProductLightbox(image);
+});
+
+document.getElementById("lightbox-close").addEventListener("click", closeProductLightbox);
+document.getElementById("lightbox-zoom-in").addEventListener("click", () => setLightboxZoom(lightboxZoom + .25));
+document.getElementById("lightbox-zoom-out").addEventListener("click", () => setLightboxZoom(lightboxZoom - .25));
+document.getElementById("lightbox-zoom-reset").addEventListener("click", () => setLightboxZoom(1));
+document.getElementById("lightbox-prev").addEventListener("click", () => moveLightbox(lightboxIndex - 1));
+document.getElementById("lightbox-next").addEventListener("click", () => moveLightbox(lightboxIndex + 1));
+imageLightbox.addEventListener("click", event => {
+  if (event.target === imageLightbox) closeProductLightbox();
+});
+imageLightbox.addEventListener("wheel", event => {
+  event.preventDefault();
+  setLightboxZoom(lightboxZoom + (event.deltaY < 0 ? .2 : -.2));
+}, {passive:false});
+document.addEventListener("keydown", event => {
+  if (!imageLightbox.classList.contains("is-open")) return;
+  if (event.key === "Escape") closeProductLightbox();
+  if (event.key === "+" || event.key === "=") setLightboxZoom(lightboxZoom + .25);
+  if (event.key === "-") setLightboxZoom(lightboxZoom - .25);
+  if (event.key === "0") setLightboxZoom(1);
+  if (event.key === "ArrowLeft") moveLightbox(lightboxIndex - 1);
+  if (event.key === "ArrowRight") moveLightbox(lightboxIndex + 1);
+});
+
 
 if (!product) {
   document.title = "BABALUX | Product not found";
