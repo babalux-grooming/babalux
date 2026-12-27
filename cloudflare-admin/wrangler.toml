@@ -3,6 +3,9 @@ main = "src/index.js"
 compatibility_date = "2026-12-27"
 workers_dev = true
 
+[vars]
+OWNER_EMAIL = "info@babalux.uk"
+
 [observability]
 enabled = true
 
