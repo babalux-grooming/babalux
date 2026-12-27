@@ -35,7 +35,7 @@ const LOGIN_HTML = `<!doctype html>
 .subtitle{text-align:center;color:var(--muted);margin:0 0 28px}
 label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
 input{width:100%;background:#0d1525;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:12px;margin-bottom:16px;font:inherit}
-button{width:100%;background:var(--gold);color:#101521;border:1px solid var(--gold);border-radius:7px;padding:12px;font:700 14px inherit;cursor:pointer}
+button{width:100%;background:var(--gold);color:#101521;border:1px solid var(--gold);border-radius:7px;padding:12px;font:inherit;font-weight:700;cursor:pointer}
 button:disabled{opacity:.6;cursor:wait}
 .error{color:#f0a0a0;min-height:22px;margin:0 0 12px;font-size:13px}
 </style></head><body><main class="login">
@@ -224,7 +224,7 @@ const encoder = new TextEncoder();
 function base64UrlEncode(bytes) {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+  return btoa(binary).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
 }
 function base64UrlDecode(value) {
   const padded = value.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4-value.length%4)%4);
