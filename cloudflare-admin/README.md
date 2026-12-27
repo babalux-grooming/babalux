@@ -28,3 +28,6 @@ Set Worker variable `OWNER_EMAIL` to the owner's authorised login email (lowerca
 - `PATCH /api/orders/:id`
 
 Live Stripe webhook ingestion and historical Stripe order reconciliation are intentionally separate follow-up work. Do not change the existing live checkout function to deploy this Worker.
+
+
+Cloudflare Workers Builds trigger check: a production-branch commit was added after configuring the Cloudflare project to use this branch. This note is documentation-only.
