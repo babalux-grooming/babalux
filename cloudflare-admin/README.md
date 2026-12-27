@@ -22,17 +22,7 @@ Add these as **Worker secrets**, never as plaintext Wrangler variables:
 - `STRIPE_WEBHOOK_SECRET`: the live endpoint signing secret beginning `whsec_`.
 - `STRIPE_SECRET_KEY_LIVE`: a live restricted API key with read access to Checkout Sessions, used only to retrieve Checkout Session line items.
 
-The public webhook endpoint is `POST /api/stripe/webhook`. Because Worker-level Access protects the whole Worker, add an exact public path override for `/api/stripe/webhook` in the Worker's Access application. Keep the root dashboard and all other paths protected by the BABALUX Owner Only policy.
-
-In Stripe, configure a **live-mode** webhook endpoint at:
-`https://babalux-owner-admin.arthur-mondoy12.workers.dev/api/stripe/webhook`
-
-Subscribe to:
-- `checkout.session.completed`
-- `checkout.session.async_payment_succeeded`
-- `checkout.session.async_payment_failed`
-
-The handler verifies the Stripe signature and timestamp, accepts only live BABALUX Checkout Sessions, retrieves line items with the restricted live key, writes customer/order/order items to D1, and deduplicates deliveries using `stripe_events.event_id`. It does not modify the storefront checkout function.
+Stripe event ingestion is handled by a separate public Worker in `cloudflare-stripe-webhook/`. Do not expose any path on this private admin Worker. Keep the entire `babalux-owner-admin` Worker protected by the BABALUX Owner Only Cloudflare Access application. See `cloudflare-stripe-webhook/README.md` for the separate webhook setup.
 
 ## Endpoints
 - `GET /` owner dashboard
