@@ -1,3 +1,5 @@
+import { inventoryPage, handleInventory } from "./inventory.js";
+
 const HEADERS = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store, max-age=0",
@@ -70,6 +72,7 @@ input,select{background:#0d1525;color:var(--text);border:1px solid var(--line);b
 <button class="nav-button active" data-view="overview">◫ &nbsp; Overview</button>
 <button class="nav-button" data-view="orders">▤ &nbsp; Orders</button>
 <button class="nav-button" data-view="products">▦ &nbsp; Products</button>
+<a class="nav-button" href="/stock" style="text-decoration:none">⇄ &nbsp; Stock activity</a>
 </aside>
 <main>
 <section id="overview-view">
@@ -80,7 +83,7 @@ input,select{background:#0d1525;color:var(--text);border:1px solid var(--line);b
 <div class="card"><div class="metric-label">Active products</div><div class="metric-value" id="metric-products">—</div><div class="metric-note">In the product catalogue</div></div>
 <div class="card"><div class="metric-label">Low stock</div><div class="metric-value" id="metric-lowstock">—</div><div class="metric-note">Only products marked as tracked</div></div>
 </div>
-<div class="notice">Sales figures will appear after the separate live Stripe webhook is connected. This dashboard does not change the customer's checkout process.</div>
+<div class="notice">Supplier purchases and customer sales can be recorded manually in Stock activity. Stripe checkout remains separate and is not connected to the inventory ledger.</div>
 <div class="panel"><div class="panel-title"><h2>Recent orders</h2><button class="btn secondary" data-go="orders">View all</button></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Payment</th></tr></thead><tbody id="recent-orders"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody></table></div></div>
 </section>
 <section id="orders-view" class="hidden">
@@ -289,6 +292,8 @@ export default {
       }
 
       if (url.pathname === "/" && request.method === "GET") return htmlResponse(APP_HTML);
+      if (url.pathname === "/stock" && request.method === "GET") return inventoryPage();
+      if (url.pathname === "/api/inventory/movements") return await handleInventory(request,env,url);
       if (url.pathname === "/api/health" && request.method === "GET") return json({ok:true,service:"babalux-owner-admin",database:"connected",owner:owner.email});
       if (url.pathname === "/api/dashboard" && request.method === "GET") return json(await handleDashboard(env));
       if (url.pathname === "/api/products" || url.pathname.startsWith("/api/products/")) return await handleProducts(request,env,url);
