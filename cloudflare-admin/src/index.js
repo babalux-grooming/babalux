@@ -22,7 +22,7 @@ function htmlResponse(body, status = 200) {
   });
 }
 
-const APP_HTML = String.raw\`<!doctype html>
+const APP_HTML = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -172,7 +172,7 @@ $("product-form").addEventListener("submit",async e=>{
 });
 loadOverview().catch(e=>toast(e.message));
 </script>
-</body></html>\`;
+</body></html>`;
 
 async function requireOwner(ctx, env) {
   if (!ctx.access || typeof ctx.access.getIdentity !== "function") return null;
