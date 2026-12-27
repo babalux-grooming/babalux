@@ -1,0 +1,12 @@
+name = "babalux-owner-admin"
+main = "src/index.js"
+compatibility_date = "2026-12-27"
+workers_dev = true
+
+[observability]
+enabled = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "babalux-admin-db"
+database_id = "ec8982e0-cd28-48b6-b7bc-dfcbb7020488"
