@@ -24,6 +24,44 @@ function htmlResponse(body, status = 200) {
   });
 }
 
+const LOGIN_HTML = `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BABALUX | Admin Login</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c30;--line:rgba(214,183,116,.2);--gold:#d6b774;--text:#f4f0e8;--muted:#9ca5b5}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:22px;background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,Arial,sans-serif}
+.login{width:min(420px,100%);padding:32px;background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.brand{text-align:center;font:600 28px Georgia,serif;letter-spacing:5px;color:#f5ead1;margin-bottom:8px}
+.subtitle{text-align:center;color:var(--muted);margin:0 0 28px}
+label{display:block;color:var(--muted);font-size:12px;margin:0 0 6px}
+input{width:100%;background:#0d1525;color:var(--text);border:1px solid var(--line);border-radius:7px;padding:12px;margin-bottom:16px;font:inherit}
+button{width:100%;background:var(--gold);color:#101521;border:1px solid var(--gold);border-radius:7px;padding:12px;font:700 14px inherit;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+.error{color:#f0a0a0;min-height:22px;margin:0 0 12px;font-size:13px}
+</style></head><body><main class="login">
+<div class="brand">BABALUX</div><p class="subtitle">Admin sign in</p>
+<form id="login-form">
+<label for="email">Email address</label><input id="email" type="email" autocomplete="username" value="info@babalux.uk" required>
+<label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
+<p class="error" id="error" role="alert"></p>
+<button id="submit" type="submit">Sign in</button>
+</form></main>
+<script>
+const form=document.getElementById("login-form");
+form.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const button=document.getElementById("submit");
+  const error=document.getElementById("error");
+  button.disabled=true;button.textContent="Signing in…";error.textContent="";
+  try{
+    const response=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:document.getElementById("email").value.trim(),password:document.getElementById("password").value})});
+    const data=await response.json().catch(()=>({error:"Unexpected server response."}));
+    if(!response.ok)throw new Error(data.error||"Unable to sign in.");
+    window.location.replace("/");
+  }catch(e){error.textContent=e.message;button.disabled=false;button.textContent="Sign in";}
+});
+</script></body></html>`;
+
 const APP_HTML = `<!doctype html>
 <html lang="en">
 <head>
@@ -35,7 +73,7 @@ const APP_HTML = `<!doctype html>
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,Arial,sans-serif}
 button,input,select{font:inherit}button{cursor:pointer}
 header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,4vw,52px);background:#10182a;position:sticky;top:0;z-index:5}
-.brand{font:600 24px Georgia,serif;letter-spacing:4px;color:#f5ead1}.head-right{color:var(--muted);font-size:12px}
+.brand{font:600 24px Georgia,serif;letter-spacing:4px;color:#f5ead1}.head-right{color:var(--muted);font-size:12px}.logout-btn{margin-left:14px;border:1px solid var(--line);background:transparent;color:var(--gold);padding:6px 10px;border-radius:6px;font:inherit;cursor:pointer}
 .shell{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 72px)}
 aside{padding:28px 16px;border-right:1px solid var(--line);background:#0e1627}
 .nav-button{display:flex;gap:12px;align-items:center;width:100%;border:1px solid transparent;background:transparent;color:#b8c0ce;padding:12px 14px;border-radius:8px;text-align:left;margin-bottom:7px}
@@ -66,7 +104,7 @@ input,select{background:#0d1525;color:var(--text);border:1px solid var(--line);b
 </style>
 </head>
 <body>
-<header><div class="brand">BABALUX</div><div class="head-right">OWNER ADMINISTRATION · PRIVATE</div></header>
+<header><div class="brand">BABALUX</div><div class="head-right">OWNER ADMINISTRATION · PRIVATE <button class="logout-btn" id="logout-button" type="button">Sign out</button></div></header>
 <div class="shell">
 <aside>
 <button class="nav-button active" data-view="overview">◫ &nbsp; Overview</button>
@@ -174,16 +212,109 @@ $("product-form").addEventListener("submit",async e=>{
   } catch(error){toast(error.message)} finally {btn.disabled=false}
 });
 loadOverview().catch(e=>toast(e.message));
+$("logout-button").addEventListener("click",async()=>{try{await fetch("/api/logout",{method:"POST"});}finally{window.location.replace("/login");}});
 </script>
 </body></html>`;
 
-async function requireOwner(ctx, env) {
-  if (!ctx.access || typeof ctx.access.getIdentity !== "function") return null;
-  const identity = await ctx.access.getIdentity();
-  const email = String(identity?.email || "").trim().toLowerCase();
+const SESSION_COOKIE = "babalux_admin_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
+const loginFailures = new Map();
+const encoder = new TextEncoder();
+
+function base64UrlEncode(bytes) {
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+}
+function base64UrlDecode(value) {
+  const padded = value.replace(/-/g,"+").replace(/_/g,"/") + "=".repeat((4-value.length%4)%4);
+  const binary = atob(padded);
+  return Uint8Array.from(binary, ch => ch.charCodeAt(0));
+}
+async function sessionKey(env) {
+  if (!env.SESSION_SECRET || String(env.SESSION_SECRET).length < 32) return null;
+  return crypto.subtle.importKey("raw",encoder.encode(String(env.SESSION_SECRET)),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
+}
+async function createSessionToken(email, env) {
+  const key = await sessionKey(env);
+  if (!key) throw new Error("Admin session secret is not configured.");
+  const payload = base64UrlEncode(encoder.encode(JSON.stringify({email,exp:Math.floor(Date.now()/1000)+SESSION_TTL_SECONDS})));
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC",key,encoder.encode(payload)));
+  return payload+"."+base64UrlEncode(signature);
+}
+function getCookie(request,name) {
+  const cookies = String(request.headers.get("Cookie")||"").split(";");
+  for (const item of cookies) {
+    const at=item.indexOf("=");
+    if(at<0)continue;
+    if(item.slice(0,at).trim()===name)return item.slice(at+1).trim();
+  }
+  return "";
+}
+async function requireOwner(request, env) {
   const allowed = String(env.OWNER_EMAIL || "").trim().toLowerCase();
-  if (!email || !allowed || email !== allowed) return null;
-  return { email };
+  const token = getCookie(request,SESSION_COOKIE);
+  if (!allowed || !token) return null;
+  const parts=token.split(".");
+  if(parts.length!==2)return null;
+  try {
+    const key=await sessionKey(env);
+    if(!key)return null;
+    const valid=await crypto.subtle.verify("HMAC",key,base64UrlDecode(parts[1]),encoder.encode(parts[0]));
+    if(!valid)return null;
+    const payload=JSON.parse(new TextDecoder().decode(base64UrlDecode(parts[0])));
+    if(String(payload.email||"").toLowerCase()!==allowed || !Number.isInteger(payload.exp) || payload.exp<=Math.floor(Date.now()/1000))return null;
+    return {email:allowed};
+  } catch { return null; }
+}
+async function securePasswordMatch(candidate, expected) {
+  const [a,b]=await Promise.all([
+    crypto.subtle.digest("SHA-256",encoder.encode(candidate)),
+    crypto.subtle.digest("SHA-256",encoder.encode(expected))
+  ]);
+  const x=new Uint8Array(a),y=new Uint8Array(b);
+  let difference=0;
+  for(let i=0;i<x.length;i++)difference|=x[i]^y[i];
+  return difference===0;
+}
+function loginRateKey(request) {
+  return String(request.headers.get("CF-Connecting-IP")||"unknown");
+}
+function tooManyLoginFailures(key) {
+  const now=Date.now(),entry=loginFailures.get(key);
+  if(!entry || entry.resetAt<=now){loginFailures.set(key,{count:0,resetAt:now+15*60*1000});return false;}
+  return entry.count>=8;
+}
+function recordLoginFailure(key) {
+  const now=Date.now(),entry=loginFailures.get(key);
+  if(!entry || entry.resetAt<=now)loginFailures.set(key,{count:1,resetAt:now+15*60*1000});
+  else entry.count++;
+}
+function sessionCookie(token) {
+  return SESSION_COOKIE+"="+token+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+SESSION_TTL_SECONDS;
+}
+function clearedSessionCookie() {
+  return SESSION_COOKIE+"=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0";
+}
+async function handleLogin(request, env) {
+  const allowed=String(env.OWNER_EMAIL||"").trim().toLowerCase();
+  const expected=String(env.ADMIN_PASSWORD||"");
+  const key=loginRateKey(request);
+  if(tooManyLoginFailures(key))return json({error:"Too many unsuccessful attempts. Try again in 15 minutes."},429);
+  if(!allowed || !expected || expected.length<12 || !env.SESSION_SECRET || String(env.SESSION_SECRET).length<32) {
+    return json({error:"Admin login has not been configured yet. Add the required Worker secrets first."},503);
+  }
+  let body;
+  try{body=await request.json();}catch{return json({error:"Invalid sign-in request."},400);}
+  const email=String(body.email||"").trim().toLowerCase();
+  const password=String(body.password||"");
+  const passwordOk=await securePasswordMatch(password,expected);
+  if(email!==allowed || !passwordOk){recordLoginFailure(key);return json({error:"Incorrect email or password."},401);}
+  loginFailures.delete(key);
+  const token=await createSessionToken(allowed,env);
+  const headers=new Headers(HEADERS);
+  headers.set("set-cookie",sessionCookie(token));
+  return new Response(JSON.stringify({ok:true}),{status:200,headers});
 }
 
 async function handleDashboard(env) {
@@ -280,15 +411,30 @@ async function handleOrders(request, env, url) {
 
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(request, env) {
     try {
       const url = new URL(request.url);
-      const owner = await requireOwner(ctx, env);
-      if (!owner) return json({error:"Owner access required. Sign in with the authorised owner email."},403);
-
       if (request.method !== "GET" && request.method !== "HEAD") {
         const origin = request.headers.get("Origin");
-        if (origin && origin !== url.origin) return json({error:"Cross-origin request blocked."},403);
+        if (origin !== url.origin) return json({error:"Cross-origin request blocked."},403);
+      }
+
+      if (url.pathname === "/api/login" && request.method === "POST") return await handleLogin(request,env);
+      if (url.pathname === "/api/logout" && request.method === "POST") {
+        const owner=await requireOwner(request,env);
+        if(!owner)return json({error:"Please sign in again."},401);
+        const headers=new Headers(HEADERS);
+        headers.set("set-cookie",clearedSessionCookie());
+        return new Response(JSON.stringify({ok:true}),{status:200,headers});
+      }
+
+      const owner=await requireOwner(request,env);
+      if(url.pathname==="/login" && request.method==="GET") {
+        return owner ? Response.redirect(new URL("/",url).toString(),302) : htmlResponse(LOGIN_HTML);
+      }
+      if (!owner) {
+        if ((url.pathname === "/" || url.pathname === "/stock") && request.method === "GET") return htmlResponse(LOGIN_HTML);
+        return json({error:"Please sign in to the BABALUX admin."},401);
       }
 
       if (url.pathname === "/" && request.method === "GET") return htmlResponse(APP_HTML);
