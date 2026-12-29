@@ -7,6 +7,7 @@ workers_dev = true
 name = "EMAIL"
 remote = true
 allowed_destination_addresses = ["info@babalux.uk"]
+allowed_sender_addresses = ["babalux-notifications@arthur-mondoy12.workers.dev"]
 
 [[d1_databases]]
 binding = "DB"
