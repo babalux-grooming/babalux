@@ -59,3 +59,4 @@ The `wholesale.html` file in this branch is already updated to submit to this en
 Test wholesale email delivery after deployment before relying on the form.
 
 Only Stripe events delivered after the webhook is registered are processed automatically. Existing historical paid orders are not imported automatically. Importing older orders requires reviewing and selectively resending matching live BABALUX Stripe events after the new endpoint is tested.
+Cloudflare Workers deployment configuration verified.
