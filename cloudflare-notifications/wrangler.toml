@@ -1,0 +1,17 @@
+name = "babalux-notifications"
+main = "src/index.js"
+compatibility_date = "2026-12-28"
+workers_dev = true
+
+[[send_email]]
+name = "EMAIL"
+remote = true
+allowed_destination_addresses = ["info@babalux.uk"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "babalux-admin-db"
+database_id = "ec8982e0-cd28-48b6-b7bc-dfcbb7020488"
+
+[observability]
+enabled = true
