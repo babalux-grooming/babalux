@@ -307,7 +307,7 @@ async function saveStripeOrder(env, event, session, paymentStatus) {
 
     batch.push(env.DB.prepare(
       "INSERT INTO order_items (" +
-        "order_id,product_id,product_name,product_slug,variant,quantity,unit_price_pence,total_pence" +
+        "order_id,product_id,product_name,product_slug,variant,quantity,unit_price_pence,line_total_pence" +
       ") VALUES (?,NULL,?,NULL,NULL,?,?,?)"
     ).bind(order.id, productName, quantity, unitPricePence, lineTotalPence));
 
