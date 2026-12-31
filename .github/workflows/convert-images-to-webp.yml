@@ -1,0 +1,61 @@
+name: Convert product images to WebP
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview savings only. Leave checked for the first run."
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out optimization branch
+        uses: actions/checkout@v4
+        with:
+          ref: \${{ github.ref_name }}
+
+      - name: Require the safe optimization branch
+        run: |
+          if [ "\${GITHUB_REF_NAME}" != "webp-optimization" ]; then
+            echo "This workflow must only run on webp-optimization."
+            exit 1
+          fi
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install image converter
+        run: |
+          npm install --prefix "$RUNNER_TEMP/webp-tools" --no-save --package-lock=false sharp
+
+      - name: Convert images or preview savings
+        env:
+          SHARP_MODULE_PATH: \${{ runner.temp }}/webp-tools/node_modules/sharp
+        run: |
+          if [ "\${{ inputs.dry_run }}" = "true" ]; then
+            node scripts/convert-images-to-webp.cjs --dry-run
+          else
+            node scripts/convert-images-to-webp.cjs --write
+          fi
+
+      - name: Commit converted images and updated references
+        if: \${{ inputs.dry_run == false }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+          else
+            git commit -m "Convert product images to WebP"
+            git push origin "HEAD:\${GITHUB_REF_NAME}"
+          fi
