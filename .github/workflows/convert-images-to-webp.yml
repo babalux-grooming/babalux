@@ -19,11 +19,11 @@ jobs:
       - name: Check out optimization branch
         uses: actions/checkout@v4
         with:
-          ref: \${{ github.ref_name }}
+          ref: ${{ github.ref_name }}
 
       - name: Require the safe optimization branch
         run: |
-          if [ "\${GITHUB_REF_NAME}" != "webp-optimization" ]; then
+          if [ "${GITHUB_REF_NAME}" != "webp-optimization" ]; then
             echo "This workflow must only run on webp-optimization."
             exit 1
           fi
@@ -39,16 +39,16 @@ jobs:
 
       - name: Convert images or preview savings
         env:
-          SHARP_MODULE_PATH: \${{ runner.temp }}/webp-tools/node_modules/sharp
+          SHARP_MODULE_PATH: ${{ runner.temp }}/webp-tools/node_modules/sharp
         run: |
-          if [ "\${{ inputs.dry_run }}" = "true" ]; then
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
             node scripts/convert-images-to-webp.cjs --dry-run
           else
             node scripts/convert-images-to-webp.cjs --write
           fi
 
       - name: Commit converted images and updated references
-        if: \${{ inputs.dry_run == false }}
+        if: ${{ inputs.dry_run == false }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -57,5 +57,5 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "Convert product images to WebP"
-            git push origin "HEAD:\${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
