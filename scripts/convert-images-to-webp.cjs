@@ -37,7 +37,8 @@ async function main() {
 
   const plans = images.map(file => {
     const relative = rel(file);
-    const output = file.replace(IMAGE_EXT, ".webp");
+    const extension = path.extname(file).toLowerCase().slice(1);
+    const output = file.replace(IMAGE_EXT, "-" + extension + ".webp");
     return { file, relative, output, outputRelative: rel(output) };
   });
 
