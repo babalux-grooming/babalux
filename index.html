@@ -197,7 +197,64 @@ section{padding:90px 0}.stats{padding:0;background:#151E30;border-block:1px soli
 .category-grid .collection-card h3{font-size:22px}
 .category-grid .collection-card p{font-size:13px}
 @media(max-width:700px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.category-grid .collection-card{padding:12px}.category-grid .collection-image-frame{aspect-ratio:1 / 1;margin-bottom:8px}.category-grid .collection-card h3{font-size:17px}.category-grid .collection-card p{font-size:11px;line-height:1.4}}
-.footer-contact{display:flex;flex-direction:column;gap:2px;color:#bdb6aa;font-size:12px;text-align:center}.footer-contact span{color:#8f8a82;text-transform:uppercase;letter-spacing:1.5px;font-size:10px}.footer-contact a{color:#d6b774}.footer-contact a:hover{text-decoration:underline}@media(max-width:700px){.footer-contact{order:2}}\n</style>
+.footer-contact{display:flex;flex-direction:column;gap:2px;color:#bdb6aa;font-size:12px;text-align:center}.footer-contact span{color:#8f8a82;text-transform:uppercase;letter-spacing:1.5px;font-size:10px}.footer-contact a{color:#d6b774}.footer-contact a:hover{text-decoration:underline}@media(max-width:700px){.footer-contact{order:2}}\n
+/* Mobile navigation and viewport fit — 2026-12-31 */
+@media (max-width:700px) {
+  html, body { max-width:100%; overflow-x:clip; }
+  .container { width:calc(100% - 32px); }
+  .nav {
+    min-height:0;
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:0;
+    padding:13px 0 10px;
+    position:relative;
+  }
+  .nav .logo { font-size:22px; letter-spacing:3px; line-height:1.2; }
+  .nav-links {
+    order:2;
+    display:flex;
+    width:100%;
+    margin:12px 0 0;
+    padding:10px 0 0;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    border-top:1px solid rgba(214,183,116,.14);
+    font-size:11px;
+    line-height:1.3;
+    white-space:normal;
+    overflow:visible;
+  }
+  .nav-links li { display:block; min-width:0; }
+  .nav-links li:last-child {
+    position:absolute;
+    top:12px;
+    right:0;
+    margin:0;
+  }
+  .nav-links li:last-child a { min-height:34px; }
+  .nav .logo { padding-right:76px; }
+  .nav-cart-link { gap:5px; font-size:12px; }
+  .cart-count { min-width:19px; height:19px; font-size:10px; }
+  .hero { min-height:0; background-position:center center; }
+  .hero-content { padding:54px 0 48px; max-width:100%; }
+  .hero-brand img { width:min(190px,58vw); margin-bottom:22px; }
+  h1 { font-size:clamp(38px,11vw,52px); line-height:1.02; margin-bottom:18px; }
+  .hero p { max-width:100%; font-size:15px; line-height:1.55; margin-bottom:22px; }
+  .hero .button { width:100%; min-height:48px; margin-left:0; }
+  .hero .button-outline { margin-top:10px; }
+}
+@media (max-width:390px) {
+  .nav-links { gap:5px; font-size:10px; }
+  .nav .logo { font-size:20px; }
+  .hero-content { padding:44px 0 40px; }
+  h1 { font-size:clamp(36px,10.5vw,44px); }
+}
+
+</style>
 </head>
 <body>
 <header><div class="container nav"><a class="logo" href="#">BABALUX</a><ul class="nav-links"><li><a href="#collections">Collections</a></li><li><a href="index.html#products">Products</a></li><li><a href="#story">About</a></li><li><a href="wholesale.html">Wholesale</a></li><li><a class="nav-cart-link" href="cart.html">Cart <span class="cart-count" data-cart-count>0</span></a></li></ul>
