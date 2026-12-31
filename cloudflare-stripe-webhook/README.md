@@ -46,3 +46,5 @@ The current storefront checkout code is not modified by this Worker.
 ## Historical paid order
 
 Once the endpoint is active and working, locate the original live-mode `checkout.session.completed` event in Stripe's Workbench/Developers > Events and use **Resend** to deliver it to this endpoint. Stripe will sign the resent delivery and the Worker will import the Checkout Session into D1. Confirm the event metadata contains `store = BABALUX` and that the session is paid before resending.
+
+Deployment trigger: corrected Cloudflare build configuration verified.
